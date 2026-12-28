@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniPrep Studio — Đề Thi, Tài Liệu, Luyện Code &amp; Casio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script src="core.js"></script>
+  <style>
+    body{background:#F5F3EE;color:#1C1917;font-family:"Segoe UI",Tahoma,Arial,sans-serif;}
+    code,pre,textarea.font-mono,.font-mono{font-family:"Consolas","Courier New",monospace;}
+    .katex-display{overflow-x:auto;overflow-y:hidden;padding:.35rem 0;}
+    .recall-blur .katex{filter:blur(6px);background:#FEF7EC;border-radius:4px;padding:0 4px;cursor:pointer;}
+    .recall-blur .katex.revealed{filter:blur(0);background:transparent;}
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <header class="bg-white border-b border-[#DDD7CA] sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
+      <button onclick="app.navigate('home')" class="flex items-center gap-2 text-left shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-800 text-white flex items-center justify-center font-bold">U</div>
+        <div class="hidden sm:block"><div class="font-bold text-base text-stone-900 leading-none">UniPrep <span class="text-emerald-800">Studio</span></div><div class="text-[11px] text-stone-500 mt-0.5">GitHub Sync • Code • Casio</div></div>
+      </button>
+
+      <nav class="flex items-center gap-1 bg-[#ECE9E1] p-1 rounded-xl border border-[#DDD7CA] overflow-x-auto">
+        <button data-nav="home" onclick="app.navigate('home')" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap">Luyện Đề</button>
+        <button data-nav="materials" onclick="app.navigate('materials')" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap">Giáo Trình &amp; Bài Giảng</button>
+        <button data-nav="code" onclick="app.navigate('code')" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap">Luyện Code</button>
+        <button data-nav="history" onclick="app.navigate('history')" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1"><span>Sổ Tay</span><span id="nav-mistake-badge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-rose-600 text-white rounded-full">0</span></button>
+      </nav>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="casio.toggle()" class="px-2.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold">Casio</button>
+        <button onclick="app.openUploadModal()" class="px-2.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">+ Tải đề</button>
+        <a href="admin.html" class="px-2.5 py-2 rounded-xl bg-[#ECE9E1] hover:bg-stone-300 text-stone-800 text-xs font-bold border border-[#DDD7CA]">Admin</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="app-main" class="flex-1 max-w-6xl w-full mx-auto px-4 py-6"></main>
+  <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Floating Casio fx-580 -->
+  <div id="casio-panel" class="hidden fixed bottom-4 right-4 z-40 w-80 sm:w-[340px] bg-stone-900 text-white rounded-2xl shadow-2xl border border-stone-700 overflow-hidden">
+    <div class="px-3 py-2 bg-stone-800 flex items-center justify-between border-b border-stone-700">
+      <div class="flex items-center gap-1.5"><span class="text-xs font-bold text-amber-300">CASIO fx-580</span><button id="casio-deg-btn" onclick="casio.toggleDeg()" class="px-1.5 py-0.5 rounded bg-stone-700 text-[10px] font-bold text-emerald-300">DEG</button><button onclick="casio.toggleFrac()" class="px-1.5 py-0.5 rounded bg-stone-700 text-[10px] font-bold text-sky-300">S⇔D</button></div>
+      <div class="flex items-center gap-1"><button onclick="casio.copyRes()" class="px-2 py-0.5 rounded bg-stone-700 text-[10px] font-semibold">Copy</button><button onclick="casio.insertToQuiz()" class="px-2 py-0.5 rounded bg-emerald-700 text-[10px] font-semibold">Chèn KQ</button><button onclick="casio.toggle()" class="text-stone-400 px-1">✕</button></div>
+    </div>
+    <div class="p-3 bg-[#E3EAD8] text-stone-900 border-b border-stone-700">
+      <input id="casio-expr" type="text" oninput="casio.expr=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();casio.eval();}" placeholder="VD: 8C2 * 0.25^2 * 0.75^6" class="w-full bg-transparent font-mono text-sm font-semibold focus:outline-none" />
+      <div class="flex items-center justify-between mt-1"><span id="casio-ans-lbl" class="text-[10px] font-mono text-stone-600">Ans = 0</span><div id="casio-out" class="font-mono text-xl font-bold">0</div></div>
+    </div>
+    <div id="casio-keys" class="p-2 grid grid-cols-5 gap-1 text-xs font-semibold"></div>
+    <div id="casio-hist" class="px-3 pb-2 text-[10px] font-mono text-stone-400 max-h-12 overflow-y-auto"></div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-stone-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-[#DDD7CA]"><h3 id="confirm-title" class="text-lg font-bold">Xác nhận</h3><p id="confirm-message" class="mt-2 text-sm text-stone-600"></p><div class="mt-5 flex justify-end gap-2"><button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm bg-[#ECE9E1]">Hủy</button><button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-800">Đồng ý</button></div></div>
+  </div>
+
+  <!-- Start Quiz Modal -->
+  <div id="start-modal" class="hidden fixed inset-0 z-50 bg-stone-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-[#DDD7CA]">
+      <div class="flex justify-between"><div><span id="start-modal-badge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold mb-1"></span><h3 id="start-modal-title" class="text-lg font-bold"></h3></div><button onclick="app.closeStartModal()">✕</button></div>
+      <p id="start-modal-desc" class="mt-1 text-sm text-stone-500"></p>
+      <div class="mt-4 space-y-2.5 bg-[#F5F3EE] p-3.5 rounded-xl border border-[#DDD7CA]">
+        <label class="flex justify-between text-sm"><span>Trộn câu hỏi</span><input type="checkbox" id="opt-shuffle-q" class="w-4 h-4 accent-emerald-800" /></label>
+        <label class="flex justify-between text-sm"><span>Trộn đáp án (A/B/C/D)</span><input type="checkbox" id="opt-shuffle-opt" class="w-4 h-4 accent-emerald-800" /></label>
+      </div>
+      <div class="mt-5 flex justify-end gap-2"><button onclick="app.closeStartModal()" class="px-4 py-2 rounded-xl bg-[#ECE9E1] text-sm">Đóng</button><button onclick="app.confirmStartQuiz()" class="px-5 py-2 rounded-xl bg-emerald-800 text-white text-sm font-semibold">Bắt đầu</button></div>
+    </div>
+  </div>
+
+  <!-- Upload Exam Modal -->
+  <div id="upload-modal" class="hidden fixed inset-0 z-50 bg-stone-900/50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col border border-[#DDD7CA] overflow-hidden">
+      <div class="px-5 py-3.5 border-b bg-[#F5F3EE] flex justify-between items-center"><div><h3 class="text-base font-bold">Tải lên đề thi &amp; Lấy Prompt AI</h3><p class="text-xs text-stone-500">Copy Prompt gửi AI hoặc tải thẳng file .docx / .txt / .json.</p></div><button onclick="app.closeUploadModal()">✕</button></div>
+      <div class="p-5 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-6 space-y-2.5">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 space-y-1.5">
+            <div class="text-xs font-bold text-emerald-900">Copy Prompt gửi AI (Gemini / Claude):</div>
+            <div class="flex flex-wrap gap-1.5"><button type="button" onclick="app.copyPrompt('mixed')" class="px-2.5 py-1 rounded-lg bg-emerald-800 text-white text-xs font-semibold">Prompt Đủ 3 Dạng</button><button type="button" onclick="app.copyPrompt('summary_key')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-xs font-semibold">Prompt Trắc Nghiệm</button><button type="button" onclick="app.copyPrompt('review')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-xs font-semibold">Prompt Kiểm Tra Chéo</button></div>
+          </div>
+          <div class="grid grid-cols-4 gap-2"><input id="up-title" oninput="app.previewUserUpload()" placeholder="Tên đề" class="col-span-2 px-2.5 py-1.5 border rounded-lg text-xs" /><input id="up-subject" oninput="app.previewUserUpload()" placeholder="Môn" class="px-2.5 py-1.5 border rounded-lg text-xs" /><input id="up-time" type="number" value="45" oninput="app.previewUserUpload()" class="px-2.5 py-1.5 border rounded-lg text-xs" /></div>
+          <input id="up-key-top" oninput="app.syncUploadKey('top',this.value)" placeholder="Tổng Đáp Án (Trên) VD: 1A 2B..." class="w-full px-3 py-1.5 border rounded-lg font-mono text-xs bg-emerald-50/40" />
+          <div class="flex justify-between"><button type="button" onclick="app.fillSampleExam()" class="px-2.5 py-1 rounded-lg bg-amber-50 border text-amber-800 text-xs font-semibold">Nạp mẫu</button><label class="cursor-pointer px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold">Chọn .docx / .txt<input type="file" accept=".docx,.txt,.md,.json" class="hidden" onchange="app.loadUserFile(this)" /></label></div>
+          <textarea id="user-upload-text" rows="8" oninput="app.previewUserUpload()" placeholder="Dán text câu hỏi vào đây..." class="w-full p-2.5 border rounded-xl font-mono text-xs"></textarea>
+          <input id="up-key-bottom" oninput="app.syncUploadKey('bottom',this.value)" placeholder="Tổng Đáp Án (Dưới)" class="w-full px-3 py-1.5 border rounded-lg font-mono text-xs bg-emerald-50/40" />
+        </div>
+        <div class="lg:col-span-6 flex flex-col"><div class="text-xs font-bold mb-1.5">Xem trước &amp; Chọn đáp án:</div><div id="user-upload-preview" class="flex-1 bg-[#F5F3EE] rounded-xl border p-3 overflow-y-auto max-h-[440px] text-xs text-stone-500">Dán text vào ô bên trái.</div></div>
+      </div>
+      <div class="px-5 py-3 border-t bg-[#F5F3EE] flex justify-end gap-2"><button onclick="app.closeUploadModal()" class="px-4 py-2 rounded-xl bg-white border text-sm">Hủy</button><button id="user-upload-save-btn" onclick="app.saveUserUpload()" disabled class="px-5 py-2 rounded-xl bg-emerald-800 disabled:opacity-40 text-white text-sm font-semibold">Lưu đề</button></div>
+    </div>
+  </div>
+
+  <!-- Publish Textbook / Lecture Modal -->
+  <div id="mat-modal" class="hidden fixed inset-0 z-50 bg-stone-900/50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col border border-[#DDD7CA] overflow-hidden">
+      <div class="px-5 py-3.5 border-b bg-[#F5F3EE] flex justify-between items-center"><h3 id="mat-modal-hdr" class="text-base font-bold">Tóm tắt &amp; Đăng Giáo Trình / Bài Giảng</h3><button onclick="app.closeMatModal()">✕</button></div>
+      <div class="p-5 overflow-y-auto space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 p-3 rounded-xl">
+          <div class="text-xs font-bold text-emerald-900">Copy Prompt cho AI hoặc Tải file tài liệu (.docx/.txt) để web tự tóm tắt:</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="app.copyPrompt('textbook')" class="px-2.5 py-1 rounded-lg bg-emerald-800 text-white text-xs font-semibold">Prompt Tóm tắt Giáo trình</button>
+            <button type="button" onclick="app.copyPrompt('lecture')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-xs font-semibold">Prompt Tóm tắt Bài giảng</button>
+            <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-semibold">Đọc .docx / .txt<input type="file" accept=".docx,.txt,.md" class="hidden" onchange="app.loadMatFile(this)" /></label>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <select id="mat-cat" class="px-3 py-2 border rounded-xl text-xs font-semibold bg-white"><option value="textbook">Giáo trình</option><option value="lecture">Bài giảng</option><option value="knowledge">Kiến thức cốt lõi</option></select>
+          <input id="mat-title" placeholder="Tiêu đề (VD: Giáo trình Chương 1)" class="sm:col-span-2 px-3 py-2 border rounded-xl text-xs" />
+          <input id="mat-subject" placeholder="Môn học" class="px-3 py-2 border rounded-xl text-xs" />
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div><div class="flex justify-between items-center mb-1"><span class="text-xs font-bold">Nội dung gốc hoặc bản tóm tắt (Markdown / LaTeX)</span><button type="button" onclick="app.runAutoSummarize()" class="px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[11px] font-semibold">⚡ Tự tóm tắt ngay</button></div><textarea id="mat-content" rows="10" oninput="app.previewMat()" placeholder="Dán văn bản giáo trình/bài giảng rồi bấm Tự tóm tắt ngay, hoặc dán kết quả từ AI..." class="w-full p-3 border rounded-xl font-mono text-xs"></textarea></div>
+          <div><div class="text-xs font-bold mb-1">Xem trước hiển thị</div><div id="mat-preview" class="p-3 border rounded-xl bg-[#F5F3EE] h-[230px] overflow-y-auto"></div></div>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t bg-[#F5F3EE] flex justify-end gap-2"><button onclick="app.closeMatModal()" class="px-4 py-2 rounded-xl bg-white border text-sm">Hủy</button><button onclick="app.saveMaterial()" class="px-5 py-2 rounded-xl bg-emerald-800 text-white text-sm font-semibold">Đăng tài liệu</button></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+  if (!window.UniPrepCore) { document.getElementById('app-main').innerHTML = '<div class="p-8 text-center text-rose-700 font-bold">Thiếu file core.js!</div>'; return; }
+  const { AI_PROMPTS, Store, ExamParser, EssayGrader, SafeMath, AutoSummarizer, CodeRunner, GitHubSync, escapeHtml, jsStringLiteral, formatRichText, formatKnowledgeContent, renderMath, uid, formatDuration, showToast, copyTextSafe, openConfirm } = window.UniPrepCore;
+
+  const LANG_TPL = {
+    c: '#include <stdio.h>\nint main() {\n  int a, b;\n  if (scanf("%d %d", &a, &b) == 2) printf("%d", a + b);\n  else printf("Hello C!");\n  return 0;\n}',
+    cpp: '#include <iostream>\nusing namespace std;\nint main() {\n  int a, b;\n  if (cin >> a >> b) cout << a + b;\n  else cout << "Hello C++!";\n  return 0;\n}',
+    java: 'import java.util.*;\nclass Main {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    if (sc.hasNextInt()) { int a = sc.nextInt(), b = sc.nextInt(); System.out.print(a + b); }\n    else System.out.print("Hello Java!");\n  }\n}',
+    python: 'import sys\nd = sys.stdin.read().split()\nif len(d) >= 2: print(int(d[0]) + int(d[1]))\nelse: print("Hello Python!")'
+  };
+
+  const casio = {
+    expr: '', result: '0', ans: 0, deg: true, fracMode: false, history: [],
+    keys: [['sin','sin('],['cos','cos('],['tan','tan('],['nCr','C'],['nPr','P'],['x²','^2'],['xʸ','^'],['√','sqrt('],['x!','!'],['(','('],['ln','ln('],['log','log('],['π','pi'],['e','e'],[')',')'],['7','7'],['8','8'],['9','9'],['DEL','DEL'],['AC','AC'],['4','4'],['5','5'],['6','6'],['×','*'],['÷','/'],['1','1'],['2','2'],['3','3'],['+','+'],['-','-'],['0','0'],['.','.'],['Ans','Ans'],['(-)','-'],['=','=']],
+    init() {
+      document.getElementById('casio-keys').innerHTML = this.keys.map(([l, v]) => {
+        const c = /^[0-9.]$/.test(l) ? 'bg-stone-600 text-sm' : (l === 'DEL' || l === 'AC') ? 'bg-amber-700' : l === '=' ? 'bg-emerald-700 text-sm' : 'bg-stone-700';
+        return `<button type="button" onclick="casio.press('${v}')" class="py-2 rounded-lg hover:opacity-90 ${c}">${l}</button>`;
+      }).join('');
+    },
+    toggle() { const p = document.getElementById('casio-panel'); p.classList.toggle('hidden'); if (!p.classList.contains('hidden')) document.getElementById('casio-expr')?.focus(); },
+    toggleDeg() { this.deg = !this.deg; document.getElementById('casio-deg-btn').textContent = this.deg ? 'DEG' : 'RAD'; if (this.expr.trim()) this.eval(); },
+    toggleFrac() { this.fracMode = !this.fracMode; this.renderOut(); },
+    press(v) { const i = document.getElementById('casio-expr'); if (v === 'AC') { this.expr = ''; this.result = '0'; i.value = ''; this.renderOut(); return; } if (v === 'DEL') { this.expr = this.expr.slice(0, -1); i.value = this.expr; return; } if (v === '=') { this.eval(); return; } this.expr += v; i.value = this.expr; i.focus(); },
+    eval() { try { const v = SafeMath.evalCasio(this.expr, { deg: this.deg, ans: this.ans }); this.ans = Math.round(v * 1e12) / 1e12; this.result = String(this.ans); this.history = [`${this.expr} = ${this.result}`, ...this.history].slice(0, 5); this.renderOut(); } catch { document.getElementById('casio-out').textContent = 'Syntax Error'; } },
+    renderOut() { let d = this.result; if (this.fracMode && !isNaN(Number(d))) { const fr = SafeMath.toFraction(Number(d)); if (fr) d = fr; } document.getElementById('casio-out').textContent = d; document.getElementById('casio-ans-lbl').textContent = `Ans = ${this.ans}`; document.getElementById('casio-hist').innerHTML = this.history.map(h => `<div>${escapeHtml(h)}</div>`).join(''); },
+    copyRes() { copyTextSafe(document.getElementById('casio-out').textContent, 'Đã copy kết quả Casio!'); },
+    insertToQuiz() { const val = document.getElementById('casio-out').textContent; if (val === 'Syntax Error') return; const t = document.getElementById('quiz-short-input') || document.getElementById('quiz-essay-input'); if (!t || t.disabled) { this.copyRes(); return; } const a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? t.value.length; t.value = t.value.slice(0, a) + val + t.value.slice(b); t.dispatchEvent(new Event('input')); t.focus(); showToast('Đã chèn kết quả Casio!', 'success'); }
+  };
+  window.casio = casio;
+
+  const state = {
+    view: 'home', searchQuery: '', subjectFilter: 'ALL', sourceFilter: 'ALL',
+    matTab: 'textbook', matSearch: '', matSubject: 'ALL', recallBlur: false,
+    codeLang: 'cpp', codeProbId: 'free', codeRunBusy: false, codeOut: '', codeErr: '', codeEngine: '', codeTestRes: [], codeUsePyodide: false,
+    uploadPreview: null, pendingStart: null, quiz: null, flash: null, timerInterval: null, lastResult: null, historyTab: 'attempts', syncStatus: 'Đang kiểm tra...'
+  };
+
+  const app = {
+    async init() {
+      casio.init(); this.updateMistakeBadge(); this.navigate('home');
+      await this.syncFromGitHub(true);
+      document.addEventListener('click', e => { if (!state.recallBlur) return; const k = e.target.closest('.katex'); if (k && k.closest('.recall-blur')) k.classList.toggle('revealed'); });
+      document.addEventListener('keydown', e => {
+        if (e.altKey && e.key.toLowerCase() === 'c') { e.preventDefault(); casio.toggle(); return; }
+        const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (state.view === 'quiz' && state.quiz) {
+          if (e.key === 'ArrowRight') { e.preventDefault(); this.nextQuestion(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); this.prevQuestion(); }
+          else if (state.quiz.questions[state.quiz.currentIndex]?.type === 'mcq') { const m = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 }, k = e.key.toLowerCase(); if (m.hasOwnProperty(k)) this.selectMcqOption(m[k]); }
+        }
+      });
+    },
+    async syncFromGitHub(silent = false) {
+      const r = await GitHubSync.pullAll(!silent);
+      state.syncStatus = r.ok ? `Đã đồng bộ (${r.examCount} đề • ${r.matCount} tài liệu • ${r.fileCount} file)` : 'Dùng dữ liệu nội bộ';
+      if (!silent) showToast(r.ok ? state.syncStatus : r.reason, r.ok ? 'success' : 'info');
+      if (state.view === 'home') this.renderHome(); else if (state.view === 'materials') this.renderMaterials(); else if (state.view === 'code') this.renderCode();
+    },
+    copyPrompt(k) { if (AI_PROMPTS[k]) copyTextSafe(AI_PROMPTS[k], 'Đã copy Prompt! Gửi kèm tài liệu cho AI.'); },
+    updateMistakeBadge() { const c = Store.getMistakes().length, b = document.getElementById('nav-mistake-badge'); b.textContent = c; b.classList.toggle('hidden', c === 0); },
+    stopTimer() { if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; } },
+    navigate(v) { if (state.view === 'quiz' && v !== 'quiz' && v !== 'result' && state.quiz) { openConfirm('Thoát bài?', 'Tiến trình chưa nộp sẽ mất.', () => { this.stopTimer(); state.quiz = null; this._doNav(v); }, 'Thoát', true); return; } this._doNav(v); },
+    _doNav(v) {
+      if (v !== 'quiz') this.stopTimer(); state.view = v;
+      document.querySelectorAll('.nav-btn').forEach(b => { const act = b.dataset.nav === v || ((v === 'result' || v === 'flashcard') && b.dataset.nav === 'home'); b.className = act ? 'nav-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-emerald-800 shadow-xs whitespace-nowrap' : 'nav-btn px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-stone-600 whitespace-nowrap'; });
+      if (v === 'home') this.renderHome(); else if (v === 'materials') this.renderMaterials(); else if (v === 'code') this.renderCode(); else if (v === 'history') this.renderHistory(); else if (v === 'quiz') this.renderQuiz(); else if (v === 'flashcard') this.renderFlashcard(); else if (v === 'result') this.renderResult();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+
+    // HOME VIEW
+    renderHome() {
+      const exams = Store.getExams(), history = Store.getHistory(), mistakes = Store.getMistakes();
+      const subjects = ['ALL', ...Array.from(new Set(exams.map(e => e.subject || 'Tổng hợp')))];
+      const filtered = exams.filter(e => (state.subjectFilter === 'ALL' || (e.subject || 'Tổng hợp') === state.subjectFilter) && (state.sourceFilter === 'ALL' || (e.source || 'admin') === state.sourceFilter) && (!state.searchQuery || e.title.toLowerCase().includes(state.searchQuery.toLowerCase())));
+      const avg = history.length ? (history.reduce((s, h) => s + h.score, 0) / history.length).toFixed(1) : '—';
+      document.getElementById('app-main').innerHTML = `
+        <section class="bg-white rounded-3xl border border-[#DDD7CA] p-5 sm:p-6 mb-5">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="max-w-2xl">
+              <div class="flex flex-wrap items-center gap-2 mb-2"><span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200">GitHub: ${escapeHtml(state.syncStatus)}</span><button onclick="app.syncFromGitHub(false)" class="px-2.5 py-0.5 rounded-full bg-[#ECE9E1] hover:bg-stone-300 text-xs font-semibold">↻ Đồng bộ ngay</button></div>
+              <h1 class="text-xl sm:text-2xl font-bold">Ôn thi từ đề cương • Tự luận chấm ý • Code &amp; Casio</h1>
+              <p class="mt-1 text-sm text-stone-600">Toàn bộ đề thi, giáo trình, bài giảng và bài tập code được đồng bộ từ kho GitHub chung. Có sẵn máy tính Casio (Alt+C) và trình chạy code C/C++/Java/Python.</p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button onclick="app.openUploadModal()" class="px-3.5 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold">+ Tải đề &amp; Prompt AI</button>
+                <button onclick="app.openMatModal('textbook')" class="px-3.5 py-2 rounded-xl bg-emerald-800 text-white text-xs font-semibold">+ Tóm tắt &amp; Đăng Giáo trình / Bài giảng</button>
+                <button onclick="app.navigate('code')" class="px-3.5 py-2 rounded-xl bg-stone-800 text-white text-xs font-semibold">Luyện Code C/C++/Java/Python →</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 shrink-0 bg-[#F5F3EE] p-3 rounded-2xl border border-[#DDD7CA]">
+              <div class="bg-white px-3 py-2.5 rounded-xl border text-center"><div class="text-[11px] text-stone-500">Kho đề</div><div class="text-xl font-bold">${exams.length}</div></div>
+              <div class="bg-white px-3 py-2.5 rounded-xl border text-center"><div class="text-[11px] text-stone-500">Điểm TB</div><div class="text-xl font-bold text-emerald-800">${avg}</div></div>
+              <button onclick="${mistakes.length ? 'app.startMistakeQuiz()' : "app.navigate('history')"}" class="bg-white px-3 py-2.5 rounded-xl border ${mistakes.length ? 'border-rose-200' : ''} text-center"><div class="text-[11px] text-stone-500">Câu sai</div><div class="text-xl font-bold ${mistakes.length ? 'text-rose-600' : 'text-emerald-700'}">${mistakes.length}</div></button>
+            </div>
+          </div>
+        </section>
+        <div class="flex flex-col md:flex-row gap-2.5 justify-between mb-4">
+          <div class="flex gap-1 bg-white p-1 rounded-xl border border-[#DDD7CA] self-start">${[{ id: 'ALL', l: `Tất cả (${exams.length})` }, { id: 'admin', l: `Kho GitHub (${exams.filter(e => (e.source || 'admin') === 'admin').length})` }, { id: 'user', l: `Của bạn (${exams.filter(e => e.source === 'user').length})` }].map(t => `<button onclick="state.sourceFilter='${t.id}';app.renderHome()" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${state.sourceFilter === t.id ? 'bg-emerald-800 text-white' : 'text-stone-600'}">${t.l}</button>`).join('')}</div>
+          <div class="flex gap-2 flex-1 md:max-w-md"><input value="${escapeHtml(state.searchQuery)}" oninput="state.searchQuery=this.value;app.renderHome()" placeholder="Tìm đề thi..." class="flex-1 px-3 py-2 rounded-xl bg-white border border-[#DDD7CA] text-sm" /><select onchange="state.subjectFilter=this.value;app.renderHome()" class="px-3 py-2 rounded-xl bg-white border border-[#DDD7CA] text-sm">${subjects.map(s => `<option value="${escapeHtml(s)}" ${state.subjectFilter === s ? 'selected' : ''}>${s === 'ALL' ? 'Tất cả môn' : escapeHtml(s)}</option>`).join('')}</select></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${filtered.map(ex => {
+            const qs = ex.questions || [], isU = ex.source === 'user';
+            return `<article class="bg-white rounded-2xl border border-[#DDD7CA] p-5 flex flex-col justify-between"><div><div class="flex justify-between gap-2 mb-2"><span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800">${escapeHtml(ex.subject || 'Chung')}</span><span class="px-2 py-0.5 rounded text-[11px] font-semibold ${isU ? 'bg-amber-50 text-amber-800' : 'bg-[#ECE9E1] text-stone-600'}">${isU ? 'Của bạn' : 'Kho chung'}</span></div><h3 class="text-base sm:text-lg font-bold">${escapeHtml(ex.title)}</h3><p class="text-xs text-stone-500 mt-1">${qs.length} câu • ⏱ ${ex.timeLimit || 45} phút</p></div><div class="mt-4 pt-3 border-t flex flex-wrap gap-2"><button onclick="app.openStartModal('${ex.id}','practice')" class="flex-1 px-3 py-2 rounded-xl bg-[#ECE9E1] text-xs font-semibold">Luyện tập</button><button onclick="app.openStartModal('${ex.id}','exam')" class="flex-1 px-3 py-2 rounded-xl bg-emerald-800 text-white text-xs font-semibold">Thi thử</button><button onclick="app.startFlashcards('${ex.id}')" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">Lướt thẻ</button>${isU ? `<button onclick="app.submitCommunity('exam','${ex.id}')" class="px-2.5 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold">Gửi GitHub</button><button onclick="app.delUserExam('${ex.id}')" class="px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">✕</button>` : ''}</div></article>`;
+          }).join('')}
+        </div>`;
+    },
+    delUserExam(id) { openConfirm('Xóa đề', 'Xóa đề cá nhân này?', () => { Store.saveExams(Store.getExams().filter(e => !(e.id === id && e.source === 'user'))); this.renderHome(); }, 'Xóa', true); },
+    submitCommunity(kind, id) {
+      const item = kind === 'exam' ? Store.getExams().find(x => x.id === id) : Store.getMaterials().find(x => x.id === id);
+      if (!item) return;
+      const info = GitHubSync.buildIssueSubmit(kind, item);
+      if (!info) { showToast('Hãy cấu hình Owner/Repo trong Admin trước.', 'warning'); return; }
+      copyTextSafe(info.fullBody, 'Đã copy gói đóng góp & mở trang GitHub!');
+      window.open(info.url, '_blank');
+    },
+
+    // MATERIALS HUB (Giáo trình + Bài giảng + Kiến thức + Kho File GitHub)
+    renderMaterials() {
+      const list = Store.getMaterials(), ghFiles = GitHubSync.getCachedRepoFiles(), mast = new Set(Store.getMasteredKn());
+      const subjs = ['ALL', ...Array.from(new Set(list.map(m => m.subject || 'Chung')))];
+      const filtered = list.filter(m => m.category === state.matTab && (state.matSubject === 'ALL' || m.subject === state.matSubject) && (!state.matSearch || m.title.toLowerCase().includes(state.matSearch.toLowerCase()) || m.content.toLowerCase().includes(state.matSearch.toLowerCase())));
+      const main = document.getElementById('app-main');
+      main.innerHTML = `
+        <div class="bg-white rounded-3xl border border-[#DDD7CA] p-5 mb-5 flex flex-wrap items-center justify-between gap-4">
+          <div><h1 class="text-xl sm:text-2xl font-bold">Giáo Trình, Bài Giảng &amp; Kho File GitHub</h1><p class="text-xs sm:text-sm text-stone-600 mt-0.5">Tóm tắt trực tiếp giáo trình/bài giảng hoặc xem toàn bộ file từ server GitHub của Owner.</p></div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="app.openMatModal('textbook')" class="px-3.5 py-2 rounded-xl bg-emerald-800 text-white text-xs font-semibold">+ Đăng Giáo Trình</button>
+            <button onclick="app.openMatModal('lecture')" class="px-3.5 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold">+ Đăng Bài Giảng</button>
+            <button onclick="app.syncFromGitHub(false)" class="px-3 py-2 rounded-xl bg-[#ECE9E1] text-xs font-semibold">↻ Kéo file GitHub</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex gap-1 bg-white p-1 rounded-xl border border-[#DDD7CA]">
+            ${[{ id: 'textbook', l: `Giáo Trình (${list.filter(x => x.category === 'textbook').length})` }, { id: 'lecture', l: `Bài Giảng (${list.filter(x => x.category === 'lecture').length})` }, { id: 'knowledge', l: `Kiến Thức (${list.filter(x => x.category === 'knowledge').length})` }, { id: 'ghfiles', l: `File Server GitHub (${ghFiles.length})` }].map(t => `<button onclick="state.matTab='${t.id}';app.renderMaterials()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold ${state.matTab === t.id ? 'bg-emerald-800 text-white' : 'text-stone-600'}">${t.l}</button>`).join('')}
+          </div>
+          ${state.matTab === 'knowledge' ? `<button onclick="state.recallBlur=!state.recallBlur;app.renderMaterials()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border ${state.recallBlur ? 'bg-amber-600 text-white' : 'bg-white'}">${state.recallBlur ? '👁 Tắt làm mờ' : '🧠 Làm mờ công thức'}</button>` : ''}
+        </div>
+        ${state.matTab === 'ghfiles' ? (ghFiles.length === 0 ? `<div class="bg-white rounded-2xl border p-10 text-center text-sm text-stone-500">Chưa tìm thấy file nào trong các thư mục <code>giaotrinh/</code>, <code>baigiang/</code>, <code>tailieu/</code>, <code>docs/</code> trên GitHub repo.</div>` : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${ghFiles.map((f, i) => `<div class="bg-white rounded-2xl border border-[#DDD7CA] p-4 flex items-center justify-between gap-3"><div><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 text-[11px] font-bold uppercase">${escapeHtml(f.folder)}</span><div class="font-bold text-sm mt-1">${escapeHtml(f.name)}</div><div class="text-[11px] text-stone-400 font-mono">${escapeHtml(f.path)}</div></div><div class="flex gap-1.5 shrink-0"><a href="${escapeHtml(f.rawUrl)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-[#ECE9E1] text-xs font-semibold">Mở / Tải</a>${/\.(txt|md|docx)$/i.test(f.name) ? `<button onclick="app.summarizeRemoteFile(${i})" class="px-3 py-1.5 rounded-lg bg-emerald-800 text-white text-xs font-semibold">Tóm tắt</button>` : ''}</div></div>`).join('')}</div>`) : `
+          <div class="flex flex-wrap gap-2 mb-4">${subjs.map(s => `<button onclick="state.matSubject=decodeURIComponent('${jsStringLiteral(s)}');app.renderMaterials()" class="px-3 py-1 rounded-xl text-xs font-semibold ${state.matSubject === s ? 'bg-stone-900 text-white' : 'bg-white border'}">${s === 'ALL' ? 'Tất cả môn' : escapeHtml(s)}</button>`).join('')}<input value="${escapeHtml(state.matSearch)}" oninput="state.matSearch=this.value;app.renderMaterials()" placeholder="Tìm nội dung..." class="ml-auto px-3 py-1.5 rounded-xl bg-white border text-xs" /></div>
+          ${filtered.length === 0 ? `<div class="bg-white rounded-2xl border p-10 text-center text-sm text-stone-500">Chưa có nội dung trong mục này.</div>` : `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${filtered.map(m => `<article class="knowledge-card bg-white rounded-2xl border border-[#DDD7CA] p-5 ${state.matTab === 'knowledge' && state.recallBlur ? 'recall-blur' : ''}"><div class="flex justify-between items-start gap-2 mb-2"><div class="flex gap-1.5 flex-wrap"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-xs font-semibold">${escapeHtml(m.subject)}</span>${m.topic ? `<span class="px-2 py-0.5 rounded bg-[#ECE9E1] text-xs">${escapeHtml(m.topic)}</span>` : ''}${m.source === 'user' ? `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-xs font-semibold">Của bạn</span>` : ''}</div><div class="flex gap-1.5">${m.source === 'user' ? `<button onclick="app.submitCommunity('material','${m.id}')" class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 text-xs font-semibold">Gửi GitHub</button><button onclick="app.delMat('${m.id}')" class="px-2 py-0.5 rounded bg-rose-50 text-rose-600 text-xs font-bold">✕</button>` : ''}<button onclick="app.toggleKn('${m.id}')" class="px-2 py-0.5 rounded border text-xs font-semibold ${mast.has(m.id) ? 'bg-emerald-800 text-white' : ''}">${mast.has(m.id) ? '✓ Đã nhớ' : 'Đánh dấu'}</button></div></div><h3 class="text-lg font-bold pb-2 border-b border-[#DDD7CA]">${escapeHtml(m.title)}</h3><div class="mt-2">${formatKnowledgeContent(m.content)}</div></article>`).join('')}</div>`}
+        `}`;
+      renderMath(main);
+    },
+    toggleKn(id) { const l = Store.getMasteredKn(), i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.push(id); Store.saveMasteredKn(l); this.renderMaterials(); },
+    delMat(id) { Store.saveMaterials(Store.getMaterials().filter(m => !(m.id === id && m.source === 'user'))); this.renderMaterials(); },
+    openMatModal(cat = 'textbook') { document.getElementById('mat-cat').value = cat; document.getElementById('mat-title').value = ''; document.getElementById('mat-subject').value = ''; document.getElementById('mat-content').value = ''; document.getElementById('mat-preview').innerHTML = ''; document.getElementById('mat-modal').classList.remove('hidden'); },
+    closeMatModal() { document.getElementById('mat-modal').classList.add('hidden'); },
+    async loadMatFile(inp) {
+      const f = inp.files?.[0]; if (!f) return;
+      if (!document.getElementById('mat-title').value.trim()) document.getElementById('mat-title').value = f.name.replace(/\.[^.]+$/, '');
+      if (f.name.toLowerCase().endsWith('.docx')) {
+        if (!window.mammoth) { showToast('Không tải được trình đọc .docx.', 'error'); return; }
+        const r = await window.mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() });
+        document.getElementById('mat-content').value = r.value || ''; this.previewMat(); showToast('Đã nạp file Word! Hãy bấm "Tự tóm tắt ngay" nếu muốn rút gọn.', 'info'); return;
+      }
+      const rd = new FileReader(); rd.onload = e => { document.getElementById('mat-content').value = e.target.result || ''; this.previewMat(); }; rd.readAsText(f, 'UTF-8');
+    },
+    async summarizeRemoteFile(idx) {
+      const f = GitHubSync.getCachedRepoFiles()[idx]; if (!f) return;
+      showToast('Đang tải file từ GitHub...', 'info');
+      try {
+        const res = await fetch(f.rawUrl); let txt = '';
+        if (f.name.toLowerCase().endsWith('.docx')) { const r = await window.mammoth.extractRawText({ arrayBuffer: await res.arrayBuffer() }); txt = r.value || ''; }
+        else txt = await res.text();
+        this.openMatModal(f.folder === 'baigiang' ? 'lecture' : 'textbook');
+        document.getElementById('mat-title').value = f.name.replace(/\.[^.]+$/, '');
+        document.getElementById('mat-content').value = AutoSummarizer.summarize(txt, f.folder === 'baigiang' ? 'lecture' : 'textbook');
+        this.previewMat();
+      } catch (err) { showToast('Không đọc được file: ' + err.message, 'error'); }
+    },
+    runAutoSummarize() {
+      const raw = document.getElementById('mat-content').value, cat = document.getElementById('mat-cat').value;
+      if (!raw.trim()) { showToast('Hãy dán nội dung hoặc nạp file trước.', 'warning'); return; }
+      document.getElementById('mat-content').value = AutoSummarizer.summarize(raw, cat);
+      this.previewMat(); showToast('Đã tóm tắt tự động xong! Bạn có thể chỉnh sửa lại trước khi đăng.', 'success');
+    },
+    previewMat() { const p = document.getElementById('mat-preview'); p.innerHTML = formatKnowledgeContent(document.getElementById('mat-content').value); renderMath(p); },
+    saveMaterial() {
+      const cat = document.getElementById('mat-cat').value, title = document.getElementById('mat-title').value.trim(), subject = document.getElementById('mat-subject').value.trim() || 'Chung', content = document.getElementById('mat-content').value.trim();
+      if (!title || !content) { showToast('Vui lòng nhập Tiêu đề và Nội dung.', 'warning'); return; }
+      Store.saveMaterials([{ id: uid('mat'), category: cat, title, subject, topic: cat === 'lecture' ? 'Bài giảng' : 'Giáo trình', content, source: 'user', createdAt: Date.now() }, ...Store.getMaterials()]);
+      this.closeMatModal(); state.matTab = cat; this.renderMaterials(); showToast('Đã đăng lên! Bấm "Gửi GitHub" trên thẻ nếu muốn chia sẻ lên kho chung.', 'success');
+    },
+
+    // CODE ARENA (C, C++, Java, Python)
+    renderCode() {
+      const probs = Store.getCodeProblems(), curProb = probs.find(p => p.id === state.codeProbId);
+      const drafts = Store.getCodeDrafts(), draftKey = `${state.codeProbId}_${state.codeLang}`, codeVal = drafts[draftKey] ?? LANG_TPL[state.codeLang];
+      const main = document.getElementById('app-main');
+      main.innerHTML = `
+        <div class="bg-white rounded-3xl border border-[#DDD7CA] p-5 mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div><h1 class="text-xl sm:text-2xl font-bold">Phòng Luyện Code: C • C++ • Java • Python</h1><p class="text-xs sm:text-sm text-stone-600">Biên dịch &amp; chạy trực tuyến qua Wandbox API (Python hỗ trợ thêm chạy cục bộ Pyodide).</p></div>
+          <div class="flex flex-wrap gap-2">
+            <select onchange="state.codeProbId=this.value;state.codeTestRes=[];app.renderCode()" class="px-3 py-2 rounded-xl border bg-[#F5F3EE] text-xs font-semibold"><option value="free" ${state.codeProbId === 'free' ? 'selected' : ''}>Playground Tự Do</option>${probs.map(p => `<option value="${p.id}" ${state.codeProbId === p.id ? 'selected' : ''}>${escapeHtml(p.title)}</option>`).join('')}</select>
+            <select onchange="state.codeLang=this.value;app.renderCode()" class="px-3 py-2 rounded-xl border bg-stone-900 text-white text-xs font-bold"><option value="c" ${state.codeLang === 'c' ? 'selected' : ''}>C (GCC)</option><option value="cpp" ${state.codeLang === 'cpp' ? 'selected' : ''}>C++ (G++)</option><option value="java" ${state.codeLang === 'java' ? 'selected' : ''}>Java (OpenJDK)</option><option value="python" ${state.codeLang === 'python' ? 'selected' : ''}>Python 3</option></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-4 space-y-4">
+            <div class="bg-white rounded-2xl border border-[#DDD7CA] p-5">
+              ${curProb ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-xs font-semibold">${escapeHtml(curProb.difficulty || 'Bài tập')}</span><h3 class="font-bold text-base mt-2">${escapeHtml(curProb.title)}</h3><p class="text-sm text-stone-700 mt-2 leading-relaxed">${formatRichText(curProb.description)}</p><div class="mt-4 space-y-2">${(curProb.tests || []).map((t, ti) => `<div class="p-2.5 rounded-xl bg-[#F5F3EE] border text-xs font-mono"><div><strong>Test ${ti + 1} Input:</strong> ${escapeHtml(t.input)}</div><div><strong>Expected:</strong> ${escapeHtml(t.expected)}</div></div>`).join('')}</div>` : `<h3 class="font-bold text-base">Chế độ Tự do (Playground)</h3><p class="text-xs text-stone-600 mt-1">Gõ bất kỳ chương trình C, C++, Java hoặc Python nào và nhập dữ liệu Stdin bên phải để chạy thử.</p>`}
+            </div>
+            ${state.codeTestRes.length ? `<div class="bg-white rounded-2xl border border-[#DDD7CA] p-4 space-y-2"><div class="font-bold text-xs uppercase">Kết quả chấm Test Case</div>${state.codeTestRes.map((r, i) => `<div class="p-2.5 rounded-xl border text-xs ${r.pass ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}"><strong>Test ${i + 1}: ${r.pass ? 'PASS ✓' : 'FAIL ✗'}</strong><div class="font-mono mt-0.5">Output: ${escapeHtml(r.actual || '(trống)')}</div></div>`).join('')}</div>` : ''}
+          </div>
+          <div class="lg:col-span-8 space-y-3">
+            <div class="bg-stone-900 rounded-2xl border border-stone-700 overflow-hidden">
+              <div class="px-4 py-2 bg-stone-800 flex items-center justify-between text-xs text-stone-300">
+                <span class="font-mono font-bold uppercase">${state.codeLang}</span>
+                <div class="flex items-center gap-2">
+                  ${state.codeLang === 'python' ? `<label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" ${state.codeUsePyodide ? 'checked' : ''} onchange="state.codeUsePyodide=this.checked" /><span>Chạy offline (Pyodide)</span></label>` : ''}
+                  <button onclick="app.resetCodeTpl()" class="px-2.5 py-1 rounded bg-stone-700 hover:bg-stone-600 text-white">Mẫu mặc định</button>
+                </div>
+              </div>
+              <textarea id="code-editor" rows="14" spellcheck="false" oninput="app.saveCodeDraft(this.value)" onkeydown="if(event.key==='Tab'){event.preventDefault();const a=this.selectionStart,b=this.selectionEnd;this.value=this.value.slice(0,a)+'  '+this.value.slice(b);this.selectionStart=this.selectionEnd=a+2;app.saveCodeDraft(this.value);}" class="w-full p-4 bg-stone-950 text-emerald-100 font-mono text-sm leading-relaxed focus:outline-none">${escapeHtml(codeVal)}</textarea>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-white rounded-2xl border border-[#DDD7CA] p-3"><label class="block text-xs font-bold mb-1">Stdin (Dữ liệu đầu vào)</label><textarea id="code-stdin" rows="3" placeholder="VD: 3 5" class="w-full p-2 border rounded-xl font-mono text-xs">${escapeHtml(curProb?.tests?.[0]?.input || '')}</textarea></div>
+              <div class="bg-white rounded-2xl border border-[#DDD7CA] p-3 flex flex-col justify-between"><div class="flex gap-2"><button onclick="app.runCode()" ${state.codeRunBusy ? 'disabled' : ''} class="flex-1 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white text-sm font-semibold">${state.codeRunBusy ? 'Đang chạy...' : '▶ Chạy Code'}</button>${curProb ? `<button onclick="app.gradeCodeTests()" ${state.codeRunBusy ? 'disabled' : ''} class="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-sm font-semibold">✓ Chấm Test Case</button>` : ''}</div><div class="text-[11px] text-stone-500 mt-2">Engine: ${escapeHtml(state.codeEngine || 'Sẵn sàng')}</div></div>
+            </div>
+            <div class="bg-stone-900 text-stone-100 rounded-2xl p-4 font-mono text-xs min-h-[100px] whitespace-pre-wrap">${state.codeErr ? `<div class="text-rose-400">[Lỗi biên dịch]\n${escapeHtml(state.codeErr)}</div>` : ''}<div class="text-emerald-300">${escapeHtml(state.codeOut || '(Output sẽ hiển thị ở đây)')}</div></div>
+          </div>
+        </div>`;
+      renderMath(main);
+    },
+    saveCodeDraft(v) { Store.saveCodeDraft(`${state.codeProbId}_${state.codeLang}`, v); },
+    resetCodeTpl() { this.saveCodeDraft(LANG_TPL[state.codeLang]); this.renderCode(); },
+    async runCode() {
+      const code = document.getElementById('code-editor')?.value || '', stdin = document.getElementById('code-stdin')?.value || '';
+      state.codeRunBusy = true; state.codeErr = ''; state.codeOut = 'Đang biên dịch & chạy...'; this.renderCode();
+      const res = await CodeRunner.execute(state.codeLang, code, stdin, state.codeUsePyodide);
+      state.codeRunBusy = false; state.codeOut = res.output; state.codeErr = res.compilerError; state.codeEngine = res.engine; this.renderCode();
+    },
+    async gradeCodeTests() {
+      const curProb = Store.getCodeProblems().find(p => p.id === state.codeProbId); if (!curProb) return;
+      const code = document.getElementById('code-editor')?.value || '';
+      state.codeRunBusy = true; state.codeTestRes = []; this.renderCode();
+      const results = [];
+      for (const t of curProb.tests || []) {
+        const res = await CodeRunner.execute(state.codeLang, code, t.input, state.codeUsePyodide);
+        const actual = (res.output || '').trim(), pass = !res.compilerError && actual === (t.expected || '').trim();
+        results.push({ pass, actual: res.compilerError || actual }); state.codeEngine = res.engine;
+      }
+      state.codeRunBusy = false; state.codeTestRes = results; this.renderCode();
+      const okAll = results.every(r => r.pass);
+      showToast(okAll ? 'Chúc mừng! Vượt qua tất cả Test Case!' : 'Có Test Case chưa đạt, hãy kiểm tra lại.', okAll ? 'success' : 'warning');
+    },
+
+    // UPLOAD / FLASHCARD / QUIZ / RESULT / HISTORY (Same clean core logic)
+    openUploadModal() { state.uploadPreview = null; ['up-title','up-subject','up-key-top','up-key-bottom','user-upload-text'].forEach(i => document.getElementById(i).value = ''); document.getElementById('up-time').value = '45'; document.getElementById('user-upload-save-btn').disabled = true; document.getElementById('upload-modal').classList.remove('hidden'); },
+    closeUploadModal() { document.getElementById('upload-modal').classList.add('hidden'); },
+    syncUploadKey(f, v) { document.getElementById(f === 'top' ? 'up-key-bottom' : 'up-key-top').value = v; this.previewUserUpload(); },
+    fillSampleExam() { document.getElementById('up-title').value = 'Đề mẫu 3 dạng'; document.getElementById('up-subject').value = 'Toán - XSTK'; document.getElementById('user-upload-text').value = 'Câu 1: 2 + 3 = ?\nA. 4\nB. 5\nC. 6\nD. 7\n\nCâu 2: Nghiệm 2x - 8 = 0?\nĐáp án: 4\n\nCâu 3: [TỰ LUẬN] Trình bày cách tìm k biết f(x)=kx^2 trên [0,1].\nÝ chính: tích phân = 1 | k/3 = 1 ;; k = 3\nĐáp án: 3\n\nTỔNG ĐÁP ÁN: 1B'; this.previewUserUpload(); },
+    async loadUserFile(inp) { const f = inp.files?.[0]; if (!f) return; if (!document.getElementById('up-title').value.trim()) document.getElementById('up-title').value = f.name.replace(/\.[^.]+$/, ''); if (f.name.toLowerCase().endsWith('.docx')) { const r = await window.mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() }); document.getElementById('user-upload-text').value = r.value || ''; this.previewUserUpload(); return; } const rd = new FileReader(); rd.onload = e => { document.getElementById('user-upload-text').value = e.target.result || ''; this.previewUserUpload(); }; rd.readAsText(f, 'UTF-8'); },
+    previewUserUpload() { const raw = document.getElementById('user-upload-text').value, ks = document.getElementById('up-key-top').value || document.getElementById('up-key-bottom').value, pv = document.getElementById('user-upload-preview'), btn = document.getElementById('user-upload-save-btn'); if (!raw.trim()) { state.uploadPreview = null; pv.innerHTML = 'Dán mã text vào ô bên trái.'; btn.disabled = true; return; } const p = ExamParser.parse(raw, ks); p.meta.title = document.getElementById('up-title').value.trim() || p.meta.title || 'Đề cá nhân'; p.meta.subject = document.getElementById('up-subject').value.trim() || p.meta.subject || 'Chung'; p.meta.timeLimit = parseInt(document.getElementById('up-time').value, 10) || 45; state.uploadPreview = p; if (p.errors.length) { pv.innerHTML = `<div class="p-3 bg-rose-50 text-rose-700 rounded-xl">${p.errors.join('<br>')}</div>`; btn.disabled = true; return; } if (p.isBundle) { pv.innerHTML = `<div class="p-3 bg-emerald-50 text-emerald-800 rounded-xl font-bold">Gói dữ liệu: ${p.exams.length} đề</div>`; btn.disabled = false; return; } pv.innerHTML = `<div class="font-bold mb-2">${escapeHtml(p.meta.title)} (${p.questions.length} câu)</div><div class="space-y-2">${p.questions.map((q, i) => `<div class="bg-white p-2.5 rounded-lg border"><div class="flex justify-between"><span class="font-bold text-emerald-800">Câu ${i + 1} [${q.type}]</span>${q.type === 'mcq' ? `<div class="flex gap-1">${q.options.map((_, oi) => { const l = String.fromCharCode(65 + oi); return `<button type="button" onclick="app.setPvAns(${i},'${l}')" class="w-5 h-5 rounded border font-bold ${q.answer === l ? 'bg-emerald-800 text-white' : ''}">${l}</button>`; }).join('')}</div>` : ''}</div><div>${formatRichText(q.question)}</div></div>`).join('')}</div>`; renderMath(pv); btn.disabled = !p.questions.length; },
+    setPvAns(qi, l) { state.uploadPreview.questions[qi].answer = l; const ks = ExamParser.buildSummaryKeyString(state.uploadPreview.questions); document.getElementById('up-key-top').value = ks; document.getElementById('up-key-bottom').value = ks; this.previewUserUpload(); },
+    saveUserUpload() { const pv = state.uploadPreview; if (!pv) return; if (pv.isBundle) { Store.saveExams([...pv.exams, ...Store.getExams()]); this.closeUploadModal(); this.navigate('home'); return; } Store.saveExams([{ id: uid('uexam'), ...pv.meta, source: 'user', createdAt: Date.now(), questions: pv.questions }, ...Store.getExams()]); this.closeUploadModal(); this.navigate('home'); showToast('Đã lưu đề! Bấm "Gửi GitHub" nếu muốn đóng góp lên kho chung.', 'success'); },
+
+    startFlashcards(id) { const ex = Store.getExams().find(e => e.id === id); if (!ex?.questions?.length) return; state.flash = { examId: ex.id, examTitle: ex.title, questions: ex.questions.map(q => ExamParser.normalizeQuestion(q)), index: 0, revealed: false }; this._doNav('flashcard'); },
+    renderFlashcard() { const fl = state.flash; if (!fl) return; const q = fl.questions[fl.index], m = document.getElementById('app-main'); m.innerHTML = `<div class="max-w-3xl mx-auto bg-white rounded-3xl border p-6"><div class="flex justify-between text-xs mb-4"><button onclick="app.navigate('home')">← Về danh sách</button><span>Thẻ ${fl.index + 1}/${fl.questions.length}</span></div><div class="text-lg font-medium mb-4">${formatRichText(q.question)}</div>${fl.revealed ? `<div class="p-4 rounded-xl bg-emerald-50 border text-sm"><strong>Đáp án:</strong> ${escapeHtml(q.answer)}<br>${formatRichText(q.explanation)}</div>` : `<button onclick="state.flash.revealed=true;app.renderFlashcard()" class="w-full py-4 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50 font-bold">Chạm để xem đáp án</button>`}<div class="mt-5 flex justify-between"><button onclick="if(state.flash.index>0){state.flash.index--;state.flash.revealed=false;app.renderFlashcard()}" class="px-4 py-2 rounded-xl border">← Trước</button><button onclick="if(state.flash.index<state.flash.questions.length-1){state.flash.index++;state.flash.revealed=false;app.renderFlashcard()}" class="px-4 py-2 rounded-xl bg-emerald-800 text-white">Tiếp →</button></div></div>`; renderMath(m); },
+    openStartModal(id, mode) { const ex = Store.getExams().find(e => e.id === id); if (!ex?.questions?.length) return; state.pendingStart = { examId: id, mode }; document.getElementById('start-modal-badge').textContent = mode === 'exam' ? 'THI THỬ' : 'LUYỆN TẬP'; document.getElementById('start-modal-title').textContent = ex.title; document.getElementById('start-modal-desc').textContent = `${ex.questions.length} câu • ${ex.timeLimit || 45} phút`; document.getElementById('opt-shuffle-q').checked = mode === 'exam'; document.getElementById('start-modal').classList.remove('hidden'); },
+    closeStartModal() { document.getElementById('start-modal').classList.add('hidden'); },
+    confirmStartQuiz() { const { examId, mode } = state.pendingStart || {}, sQ = document.getElementById('opt-shuffle-q').checked, sO = document.getElementById('opt-shuffle-opt').checked; this.closeStartModal(); const ex = Store.getExams().find(e => e.id === examId); if (ex) this._launchQuiz(ex, mode, { sQ, sO }); },
+    startMistakeQuiz() { const m = Store.getMistakes(); if (m.length) this._launchQuiz({ id: 'mistakes', title: 'Ôn tập câu sai', subject: 'Chung', timeLimit: 20, questions: m.map(x => x.question) }, 'practice', { isMistake: true }); },
+    _launchQuiz(ex, mode, { sQ = false, sO = false, isMistake = false } = {}) { let qs = JSON.parse(JSON.stringify(ex.questions)).map(q => ExamParser.normalizeQuestion(q)); if (sQ) for (let i = qs.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [qs[i], qs[j]] = [qs[j], qs[i]]; } if (sO) qs = qs.map(q => { if (q.type !== 'mcq') return q; const ci = (q.answer || 'A').charCodeAt(0) - 65, tag = q.options.map((t, i) => ({ t, ok: i === ci })); for (let i = tag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [tag[i], tag[j]] = [tag[j], tag[i]]; } return { ...q, options: tag.map(x => x.t), answer: String.fromCharCode(65 + Math.max(0, tag.findIndex(x => x.ok))) }; }); state.quiz = { examId: ex.id, examTitle: ex.title, subject: ex.subject || 'Chung', mode, isMistake, questions: qs, currentIndex: 0, answers: {}, flags: {}, elapsedSec: 0, remainingSec: (ex.timeLimit || 45) * 60 }; this.stopTimer(); state.timerInterval = setInterval(() => { if (!state.quiz) return; state.quiz.elapsedSec++; const el = document.getElementById('quiz-timer-display'); if (state.quiz.mode === 'exam') { state.quiz.remainingSec--; if (el) el.textContent = formatDuration(state.quiz.remainingSec); if (state.quiz.remainingSec <= 0) this._finalizeQuiz(); } else if (el) el.textContent = formatDuration(state.quiz.elapsedSec); }, 1000); this._doNav('quiz'); },
+    renderQuiz() {
+      const qz = state.quiz; if (!qz) return; const q = qz.questions[qz.currentIndex], ans = qz.answers[q.id] || {}, isP = qz.mode === 'practice', isChk = isP && ans.checked, ev = isChk ? this._evalQ(q, ans) : null, main = document.getElementById('app-main');
+      const tLbl = q.type === 'mcq' ? 'Trắc nghiệm' : q.type === 'short_answer' ? 'Trả lời ngắn' : 'Tự luận (Trình bày đầy đủ & Chấm ý then chốt)';
+      main.innerHTML = `<div class="bg-white rounded-2xl border p-4 mb-4 flex justify-between items-center"><div><span class="px-2 py-0.5 rounded text-xs font-bold ${isP ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${isP ? 'LUYỆN TẬP' : 'THI THỬ'}</span> <strong class="ml-1">${escapeHtml(qz.examTitle)}</strong></div><div class="flex items-center gap-2"><span id="quiz-timer-display" class="font-mono font-bold">${isP ? formatDuration(qz.elapsedSec) : formatDuration(qz.remainingSec)}</span><button onclick="casio.toggle()" class="px-3 py-1.5 rounded-xl bg-stone-800 text-white text-xs font-semibold">Casio</button><button onclick="app.requestSubmit()" class="px-4 py-1.5 rounded-xl bg-emerald-800 text-white text-sm font-semibold">Nộp bài</button></div></div><div class="grid grid-cols-1 lg:grid-cols-12 gap-5"><div class="lg:col-span-8 bg-white rounded-2xl border p-5"><div class="flex justify-between mb-3"><span class="font-bold text-emerald-800 text-sm">Câu ${qz.currentIndex + 1}/${qz.questions.length} • ${tLbl}</span><button onclick="app.toggleFlag('${q.id}')" class="text-xs px-2 py-1 rounded border">${qz.flags[q.id] ? '⚑ Đã đánh dấu' : '⚐ Đánh dấu'}</button></div><div class="text-base font-medium mb-4">${formatRichText(q.question)}</div>${q.type === 'mcq' ? `<div class="space-y-2">${q.options.map((o, i) => { const l = String.fromCharCode(65 + i), sel = ans.mcq === l, isK = q.answer === l; let cls = 'border-[#DDD7CA]'; if (isChk) cls = isK ? 'border-emerald-600 bg-emerald-50' : (sel ? 'border-rose-400 bg-rose-50' : 'opacity-65'); else if (sel) cls = 'border-emerald-800 bg-emerald-50 ring-1 ring-emerald-800'; return `<button onclick="app.selectMcqOption(${i})" ${isChk ? 'disabled' : ''} class="w-full text-left p-3 rounded-xl border flex gap-3 ${cls}"><span class="w-6 h-6 rounded font-bold text-xs flex items-center justify-center bg-[#ECE9E1]">${l}</span><span class="flex-1">${formatRichText(o)}</span></button>`; }).join('')}</div>` : q.type === 'short_answer' ? `<input id="quiz-short-input" value="${escapeHtml(ans.text || '')}" ${isChk ? 'disabled' : ''} oninput="app.upAns('${q.id}',this.value)" onkeydown="if(event.key==='Enter'&&app.isP())app.checkP()" placeholder="Nhập đáp số ngắn..." class="w-full px-4 py-3 border rounded-xl font-mono text-sm" />` : `<div class="space-y-2"><div class="flex flex-wrap justify-between gap-2 bg-[#F5F3EE] p-2 rounded-xl border"><div class="flex flex-wrap gap-1">${['=','+','-','*','/','^','sqrt()','int','=>','pi'].map(s => `<button type="button" onmousedown="event.preventDefault()" onclick="app.insSym('${s}')" class="px-2 py-0.5 bg-white border rounded text-xs font-mono">${s}</button>`).join('')}</div><span class="text-[11px] font-semibold text-amber-800">Trình bày chi tiết hoặc tóm tắt đầy đủ các bước</span></div><textarea id="quiz-essay-input" rows="6" ${isChk ? 'disabled' : ''} oninput="app.upAns('${q.id}',this.value)" placeholder="Trình bày bài giải của bạn tại đây..." class="w-full p-3 border rounded-xl font-mono text-sm">${escapeHtml(ans.text || '')}</textarea></div>`}${isChk ? `<div class="mt-4 p-4 rounded-xl border ${ev.isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}"><div class="flex justify-between font-bold text-sm"><span>${ev.isCorrect ? '✓ Đạt 100%!' : `Điểm: ${Math.round(ev.scoreRatio * 100)}%`} ${ev.missingPresentation ? '(Bắt buộc trình bày bước giải!)' : ''}</span>${!ev.isCorrect && q.type !== 'mcq' ? `<button onclick="app.overrideOk('${q.id}')" class="text-xs px-2 py-1 bg-white border rounded">Ghi nhận đúng</button>` : ''}</div>${ev.breakdown?.length ? `<div class="mt-2 flex flex-wrap gap-1.5">${ev.breakdown.map(b => `<span class="px-2 py-0.5 rounded text-xs font-semibold ${b.matched ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${b.matched ? '✓' : '✗'} ${escapeHtml(b.label)}</span>`).join('')}</div>` : ''}${q.explanation ? `<div class="mt-2 pt-2 border-t text-sm"><strong>Lời giải:</strong> ${formatRichText(q.explanation)}</div>` : ''}</div>` : ''}<div class="mt-6 pt-4 border-t flex justify-between"><button onclick="app.prevQuestion()" ${qz.currentIndex === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl border text-sm disabled:opacity-40">← Trước</button>${isP && !isChk && q.type !== 'mcq' ? `<button onclick="app.checkP()" class="px-4 py-2 rounded-xl bg-amber-600 text-white text-sm font-semibold">Chấm ngay</button>` : ''}${qz.currentIndex < qz.questions.length - 1 ? `<button onclick="app.nextQuestion()" class="px-4 py-2 rounded-xl bg-stone-900 text-white text-sm font-semibold">Tiếp →</button>` : `<button onclick="app.requestSubmit()" class="px-4 py-2 rounded-xl bg-emerald-800 text-white text-sm font-semibold">Nộp bài</button>`}</div></div><div class="lg:col-span-4 bg-white rounded-2xl border p-5 h-fit"><h3 class="text-sm font-bold mb-3">Câu hỏi</h3><div class="grid grid-cols-6 gap-2">${qz.questions.map((it, i) => `<button onclick="app.jump(${i})" class="h-9 rounded-lg text-xs font-bold ${i === qz.currentIndex ? 'ring-2 ring-stone-900 ' : ''}${this._hasAns(it) ? 'bg-emerald-800 text-white' : 'bg-[#ECE9E1]'}">${i + 1}</button>`).join('')}</div></div></div>`;
+      renderMath(main);
+    },
+    isP() { return state.quiz?.mode === 'practice'; }, insSym(s) { const el = document.getElementById('quiz-essay-input'); if (!el || el.disabled) return; const a = el.selectionStart, b = el.selectionEnd; el.value = el.value.slice(0, a) + s + el.value.slice(b); this.upAns(state.quiz.questions[state.quiz.currentIndex].id, el.value); el.focus(); },
+    selectMcqOption(i) { const qz = state.quiz, q = qz.questions[qz.currentIndex], c = qz.answers[q.id] || {}; if (qz.mode === 'practice' && c.checked) return; qz.answers[q.id] = { ...c, mcq: String.fromCharCode(65 + i), checked: qz.mode === 'practice' }; this.renderQuiz(); },
+    upAns(id, v) { if (state.quiz) state.quiz.answers[id] = { ...(state.quiz.answers[id] || {}), text: v }; }, checkP() { const q = state.quiz.questions[state.quiz.currentIndex]; state.quiz.answers[q.id] = { ...(state.quiz.answers[q.id] || {}), checked: true }; this.renderQuiz(); }, overrideOk(id) { state.quiz.answers[id] = { ...(state.quiz.answers[id] || {}), override: true, checked: true }; this.renderQuiz(); }, toggleFlag(id) { state.quiz.flags[id] = !state.quiz.flags[id]; this.renderQuiz(); }, jump(i) { state.quiz.currentIndex = i; this.renderQuiz(); }, prevQuestion() { if (state.quiz.currentIndex > 0) { state.quiz.currentIndex--; this.renderQuiz(); } }, nextQuestion() { if (state.quiz.currentIndex < state.quiz.questions.length - 1) { state.quiz.currentIndex++; this.renderQuiz(); } },
+    _hasAns(q) { const a = state.quiz.answers[q.id]; return a ? (q.type === 'mcq' ? Boolean(a.mcq) : Boolean(a.text?.trim())) : false; },
+    _evalQ(q, a = {}) { if (a.override) return { isCorrect: true, scoreRatio: 1, breakdown: [], missingPresentation: false }; if (q.type === 'mcq') { const ok = Boolean(a.mcq) && a.mcq === q.answer; return { isCorrect: ok, scoreRatio: ok ? 1 : 0, breakdown: [] }; } return EssayGrader.grade(q, a.text || ''); },
+    requestSubmit() { openConfirm('Nộp bài', 'Chấm điểm bài làm hiện tại?', () => this._finalizeQuiz(), 'Nộp bài'); },
+    _finalizeQuiz() { this.stopTimer(); const qz = state.quiz; if (!qz) return; let pts = 0; const details = qz.questions.map(q => { const a = qz.answers[q.id] || {}, ev = this._evalQ(q, a); pts += ev.scoreRatio; return { question: q, userAnswer: a, evaluation: ev, flagged: Boolean(qz.flags[q.id]) }; }); const tot = qz.questions.length, score = tot ? Math.round((pts / tot) * 100) / 10 : 0; let ms = Store.getMistakes(); details.forEach(d => { const k = d.question.question.trim(), idx = ms.findIndex(m => m.question.question.trim() === k); if (d.evaluation.scoreRatio < 1) { if (idx >= 0) ms[idx].wrongCount++; else ms.unshift({ examId: qz.examId, examTitle: qz.examTitle, subject: qz.subject, question: d.question, wrongCount: 1 }); } else if (qz.isMistake && idx >= 0) ms.splice(idx, 1); }); Store.saveMistakes(ms); this.updateMistakeBadge(); if (!qz.isMistake) { const h = Store.getHistory(); h.unshift({ id: uid('att'), examId: qz.examId, examTitle: qz.examTitle, subject: qz.subject, mode: qz.mode, score, correctCount: Math.round(pts * 10) / 10, totalCount: tot, durationSec: qz.elapsedSec, timestamp: Date.now() }); Store.saveHistory(h.slice(0, 100)); } state.lastResult = { examId: qz.examId, examTitle: qz.examTitle, subject: qz.subject, mode: qz.mode, score, correctCount: Math.round(pts * 10) / 10, totalCount: tot, durationSec: qz.elapsedSec, details }; state.quiz = null; this._doNav('result'); },
+    renderResult() { const r = state.lastResult; if (!r) return this.navigate('home'); const main = document.getElementById('app-main'); main.innerHTML = `<div class="bg-white rounded-3xl border p-6 mb-5 flex flex-wrap justify-between items-center gap-4"><div><h2 class="text-xl font-bold">${escapeHtml(r.examTitle)}</h2><p class="text-sm text-stone-500">Điểm: <strong class="text-2xl text-emerald-800">${r.score.toFixed(1)}/10</strong> (${r.correctCount}/${r.totalCount})</p></div><div class="flex gap-2"><button onclick="app.navigate('home')" class="px-4 py-2 rounded-xl bg-[#ECE9E1] text-sm font-semibold">← Trang chủ</button><button onclick="app.openStartModal('${r.examId}','${r.mode}')" class="px-4 py-2 rounded-xl bg-emerald-800 text-white text-sm font-semibold">Làm lại</button></div></div><div class="space-y-3">${r.details.map((d, i) => `<div class="bg-white rounded-2xl border ${d.evaluation.isCorrect ? 'border-emerald-200' : 'border-rose-200'} p-5"><div class="font-bold text-xs mb-1">Câu ${i + 1}: ${Math.round(d.evaluation.scoreRatio * 100)}% ${d.evaluation.missingPresentation ? '(Thiếu trình bày bước giải!)' : ''}</div><div class="font-medium mb-2">${formatRichText(d.question.question)}</div>${d.question.type === 'mcq' ? `<div class="text-sm">Chọn: <strong>${escapeHtml(d.userAnswer.mcq || '—')}</strong> • Đúng: <strong class="text-emerald-800">${escapeHtml(d.question.answer)}</strong></div>` : `<div class="text-xs bg-[#F5F3EE] p-3 rounded-xl font-mono whitespace-pre-wrap">${escapeHtml(d.userAnswer.text || '(trống)')}</div>${d.evaluation.breakdown?.length ? `<div class="mt-2 flex flex-wrap gap-1.5">${d.evaluation.breakdown.map(b => `<span class="px-2 py-0.5 rounded text-xs font-semibold ${b.matched ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${b.matched ? '✓' : '✗'} ${escapeHtml(b.label)}</span>`).join('')}</div>` : ''}`}${d.question.explanation ? `<div class="mt-2 pt-2 border-t text-sm"><strong>Lời giải:</strong> ${formatRichText(d.question.explanation)}</div>` : ''}</div>`).join('')}</div>`; renderMath(main); },
+    renderHistory() { const h = Store.getHistory(), m = Store.getMistakes(), main = document.getElementById('app-main'); main.innerHTML = `<div class="flex gap-2 mb-4"><button onclick="state.historyTab='attempts';app.renderHistory()" class="px-4 py-2 rounded-xl text-sm font-semibold ${state.historyTab === 'attempts' ? 'bg-emerald-800 text-white' : 'bg-white border'}">Lịch sử (${h.length})</button><button onclick="state.historyTab='mistakes';app.renderHistory()" class="px-4 py-2 rounded-xl text-sm font-semibold ${state.historyTab === 'mistakes' ? 'bg-emerald-800 text-white' : 'bg-white border'}">Câu sai (${m.length})</button>${m.length ? `<button onclick="app.startMistakeQuiz()" class="ml-auto px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold">Ôn câu sai</button>` : ''}</div>${state.historyTab === 'attempts' ? `<div class="bg-white rounded-2xl border overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-[#F5F3EE] text-xs"><tr><th class="p-3">Đề</th><th class="p-3">Điểm</th><th class="p-3">Ngày</th></tr></thead><tbody>${h.map(x => `<tr class="border-t"><td class="p-3 font-semibold">${escapeHtml(x.examTitle)}</td><td class="p-3 font-bold text-emerald-800">${x.score.toFixed(1)}/10</td><td class="p-3 text-xs text-stone-500">${new Date(x.timestamp).toLocaleString('vi-VN')}</td></tr>`).join('')}</tbody></table></div>` : `<div class="space-y-3">${m.map(x => `<div class="bg-white rounded-2xl border p-4"><div class="font-medium">${formatRichText(x.question.question)}</div><div class="text-xs text-emerald-800 mt-1">Đáp án: ${escapeHtml(x.question.answer)}</div></div>`).join('')}</div>`}`; renderMath(main); }
+  };
+  window.app = app;
+  window.addEventListener('DOMContentLoaded', () => app.init());
+})();
+</script>
+</body>
+</html>
